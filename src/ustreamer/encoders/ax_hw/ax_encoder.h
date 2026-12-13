@@ -61,6 +61,8 @@ int us_ax_get_h264_frame(us_ax_encoder_s *ax_enc, us_frame_s *frame, bool force_
 int us_ax_get_h265_frame(us_ax_encoder_s *ax_enc, us_frame_s *frame, bool force_key);
 int us_ax_get_mjpeg_frame(us_ax_encoder_s *ax_enc, us_frame_s *frame);
 
+void us_ax_request_key_frame(VENC_CHN VencChn);
+
 #if __cplusplus
 }
 #endif
