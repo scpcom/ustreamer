@@ -5,7 +5,7 @@ typedef struct {
 	uint16_t quality;
 	uint16_t bitrate;
 	uint8_t type;
-	uint8_t gop;
+	uint32_t gop;
 	uint8_t fps;
 	uint8_t mode;
 	us_ax_encoder_s *ax_enc;

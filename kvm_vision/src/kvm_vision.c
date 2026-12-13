@@ -182,6 +182,11 @@ void kvmv_free_all_data(void)
   return;
 }
 
+void kvmv_close_video_stream(void)
+{
+  return;
+}
+
 int kvmv_hdmi_control(uint8_t _en)
 {
   return us_ax_set_lt_power(_en);
@@ -279,16 +284,16 @@ done:
   return iRet;
 }
 
-int kvmv_set_gop(uint8_t _gop)
+int kvmv_set_gop_ex(uint32_t gop)
 {
   kvm_context_s *kvmCtx;
   us_ax_encoder_s *ax_enc;
   int32_t iRes = 0;
   uint32_t lGOP;
 
-  lGOP = _gop;
   kvmCtx = kvm_context_get_instance();
   ax_enc = kvmCtx->ax_enc;
+  lGOP = gop ? gop : kvmCtx->gop;
 
   if (ax_enc == NULL) {
     kvmCtx->gop = lGOP;
@@ -311,6 +316,79 @@ int kvmv_set_gop(uint8_t _gop)
   iRes = 0;
 done:
   return iRes;
+}
+
+int kvmv_set_gop(uint8_t _gop)
+{
+  return kvmv_set_gop_ex(_gop);
+}
+
+int kvmv_set_bitrate(uint16_t bitrate_kbps)
+{
+  kvm_context_s *kvmCtx;
+  us_ax_encoder_s *ax_enc;
+  VENC_CHN VeChn;
+  uint32_t bitrate;
+  int32_t iRet;
+
+  kvmCtx = kvm_context_get_instance();
+  ax_enc = kvmCtx->ax_enc;
+
+  if (bitrate = bitrate_kbps, !bitrate || kvmCtx->bitrate == bitrate) {
+    return 0;
+  }
+  if (ax_enc == NULL) {
+    kvmCtx->bitrate = bitrate;
+    AXV_LOGI("Encoder not initialized yet, bitrate will be applied on init");
+    return 0;
+  }
+
+  iRet = 0;
+  VeChn = get_ve_channel(1);
+  if (kvmCtx->venc_h264_on) {
+    iRet = us_ax_set_bitrate(VeChn, bitrate);
+  }
+  if (iRet == 0) {
+    VeChn = get_ve_channel(5);
+    if (kvmCtx->venc_h265_on) {
+      iRet = us_ax_set_bitrate(VeChn, bitrate);
+    }
+    if (iRet == 0) {
+      kvmCtx->bitrate = bitrate;
+      AXV_LOGI("Bitrate set to %d", bitrate);
+      return 0;
+    }
+    AXV_LOGE("Failed to set bitrate to %d", bitrate);
+  }
+  return -2;
+}
+
+int kvmv_set_mjpeg_quality(uint16_t quality)
+{
+  kvm_context_s *kvmCtx;
+  us_ax_encoder_s *ax_enc;
+  int32_t iRet;
+
+  kvmCtx = kvm_context_get_instance();
+  ax_enc = kvmCtx->ax_enc;
+
+  if (!quality || kvmCtx->quality == quality) {
+    return 0;
+  }
+  if (ax_enc == NULL) {
+    kvmCtx->quality = quality;
+    AXV_LOGI("Encoder not initialized yet, quality will be applied on init");
+    return 0;
+  }
+
+  iRet = us_ax_set_quality(ax_enc->venc_jpeg_chn, quality);
+  if (iRet != 0) {
+    AXV_LOGE("Failed to set quality to %d", quality);
+    return -2;
+  }
+  kvmCtx->quality = quality;
+  AXV_LOGI("Quality set to %d", quality);
+  return 0;
 }
 
 int kvmv_set_rate_control(uint8_t mode)
@@ -367,6 +445,30 @@ int kvmv_set_rate_control(uint8_t mode)
   iRes = 0;
 done:
   return iRes;
+}
+
+int kvmv_request_idr(void)
+{
+  kvm_context_s *kvmCtx;
+  us_ax_encoder_s *ax_enc;
+  VENC_CHN VeChn;
+
+  kvmCtx = kvm_context_get_instance();
+  ax_enc = kvmCtx->ax_enc;
+
+  if (ax_enc == NULL) {
+    return 0;
+  }
+
+  VeChn = get_ve_channel(1);
+  if (kvmCtx->venc_h264_on) {
+    us_ax_request_key_frame(VeChn);
+  }
+  VeChn = get_ve_channel(5);
+  if (kvmCtx->venc_h265_on) {
+    us_ax_request_key_frame(VeChn);
+  }
+  return 0;
 }
 
 static int kvmv_encoder_check(us_ax_mode_s *mode)
@@ -448,8 +550,8 @@ int kvmv_read_img(uint16_t _width,uint16_t _height,uint8_t _type,uint16_t _qlty,
   long lTS = 0;
   us_ax_encoder_s *ax_enc;
   size_t uDataSize;
-  uint32_t quality;
-  uint32_t bitrate;
+  uint32_t quality = 0;
+  uint32_t bitrate = 0;
   int iRet;
   us_frame_s *frame;
 
@@ -460,14 +562,15 @@ int kvmv_read_img(uint16_t _width,uint16_t _height,uint8_t _type,uint16_t _qlty,
   lTS = us_get_now_monotonic_u64();
   kvmCtx->ts = lTS / 1000000;
   if (kvmCtx->ax_enc == NULL) {
-    quality = _qlty;
-    bitrate = quality;
     if (_type == 0) {
-      bitrate = 100;
+      bitrate = kvmCtx->bitrate;
+      quality = _qlty ? _qlty : kvmCtx->quality;
+    } else {
+      bitrate = _qlty ? _qlty : kvmCtx->bitrate;
+      quality = kvmCtx->quality;
     }
-    if (_type != 0) {
-      quality = 50;
-    }
+    if (!bitrate) bitrate = 100;
+    if (!quality) quality = 50;
     kvmCtx->quality = quality;
     kvmCtx->bitrate = bitrate;
     kvmCtx->type = _type;
@@ -478,7 +581,7 @@ int kvmv_read_img(uint16_t _width,uint16_t _height,uint8_t _type,uint16_t _qlty,
         (VeChn = get_ve_channel(_type), VeChn == -1) ||
         (pOn = get_ve_on(_type), pOn == NULL)) ||
        (((iRet2 = kvmv_enable_stream(VeChn, pOn), iRet2 != 0 ||
-         (iRet = kvmv_set_gop(kvmCtx->gop), iRet != 0)) ||
+         (iRet = kvmv_set_gop_ex(kvmCtx->gop), iRet != 0)) ||
         ((iRet = kvmv_set_fps(kvmCtx->fps), iRet != 0 ||
          (iRet = kvmv_set_rate_control(kvmCtx->mode), iRet != 0)))))) {
       iRet = -2;
@@ -499,7 +602,7 @@ int kvmv_read_img(uint16_t _width,uint16_t _height,uint8_t _type,uint16_t _qlty,
   }
 set_quality:
   if (_type == 0) {
-    if (quality = _qlty, kvmCtx->quality != quality) {
+    if (quality = _qlty, quality && kvmCtx->quality != quality) {
       iRet2 = us_ax_set_quality(ax_enc->venc_jpeg_chn, quality);
       if (iRet2 != 0) {
         AXV_LOGE("Failed to set quality to %d", quality);
@@ -513,7 +616,7 @@ get_mjpeg:
     iRet = us_ax_get_mjpeg_frame(ax_enc,frame);
     goto set_data;
   }
-  if (((_type & 0xfb) == 1) && (bitrate = _qlty, kvmCtx->bitrate != bitrate)) {
+  if (((_type & 0xfb) == 1) && (bitrate = _qlty, bitrate && kvmCtx->bitrate != bitrate)) {
     iRet2 = 0;
     VeChn = get_ve_channel(1);
     if (kvmCtx->venc_h264_on) {
