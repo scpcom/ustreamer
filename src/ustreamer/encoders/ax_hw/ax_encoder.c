@@ -590,6 +590,14 @@ int us_ax_set_gop(VENC_CHN chn, uint32_t gop)
       if (s32Ret == 0) goto done;
       AXV_LOGE("AX_VENC_SetRcParam failed, ret=0x%x", s32Ret);
     }
+    else if ((stRcParam.enRcMode == AX_VENC_RC_MODE_H264VBR) ||
+             (stRcParam.enRcMode == AX_VENC_RC_MODE_H265VBR)) {
+      stRcParam.stH264Vbr.u32Gop = gop;
+      s32Ret = AX_VENC_SetRcParam(chn,&stRcParam);
+      iRet = 0;
+      if (s32Ret == 0) goto done;
+      AXV_LOGE("AX_VENC_SetRcParam failed, ret=0x%x", s32Ret);
+    }
     else {
       AXV_LOGE("Unsupported RC mode: %d", stRcParam.enRcMode);
     }
@@ -638,6 +646,14 @@ int us_ax_set_bitrate(VENC_CHN chn, uint32_t bitrate)
     if ((stRcParam.enRcMode == AX_VENC_RC_MODE_H264CBR) ||
        (stRcParam.enRcMode == AX_VENC_RC_MODE_H265CBR)) {
       stRcParam.stH264Cbr.u32BitRate = bitrate;
+      s32Ret = AX_VENC_SetRcParam(chn,&stRcParam);
+      iRet = 0;
+      if (s32Ret == 0) goto done;
+      AXV_LOGE("AX_VENC_SetRcParam failed, ret=0x%x", s32Ret);
+    }
+    else if ((stRcParam.enRcMode == AX_VENC_RC_MODE_H264VBR) ||
+             (stRcParam.enRcMode == AX_VENC_RC_MODE_H265VBR)) {
+      stRcParam.stH264Vbr.u32MaxBitRate = bitrate;
       s32Ret = AX_VENC_SetRcParam(chn,&stRcParam);
       iRet = 0;
       if (s32Ret == 0) goto done;
