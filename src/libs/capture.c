@@ -164,17 +164,15 @@ us_capture_s *us_capture_init(void) {
 	cap->run = run;
 
 #ifdef MK_WITH_AX
-	us_ax_capture_s *ax_cap = us_ax_capture_init(cap->width, cap->height, cap->desired_fps);
+	us_ax_capture_s *ax_cap = us_ax_capture_init(cap->width, cap->height, 60);
 	if (!ax_cap) {
 		return cap;
 	}
 	run->ax_cap = ax_cap;
 	run->width = ax_cap->mode.width;
 	run->height = ax_cap->mode.height;
-	run->hw_fps = ax_cap->mode.fps;
 	cap->width = ax_cap->mode.width;
 	cap->height = ax_cap->mode.height;
-	cap->desired_fps = ax_cap->mode.fps;
 	cap->io_method = V4L2_MEMORY_USERPTR;
 #endif
 
@@ -327,12 +325,10 @@ int us_capture_open(us_capture_s *cap) {
 		goto error_no_signal;
 	}
 	if (run->width != run->ax_cap->mode.width ||
-	    run->height != run->ax_cap->mode.height ||
-	    run->hw_fps != run->ax_cap->mode.fps) {
+	    run->height != run->ax_cap->mode.height) {
 		_LOG_INFO("Using %dx%d %d fps", run->ax_cap->mode.width, run->ax_cap->mode.height, run->ax_cap->mode.fps);
 		run->width = run->ax_cap->mode.width;
 		run->height = run->ax_cap->mode.height;
-		run->hw_fps = run->ax_cap->mode.fps;
 	}
 #endif
 	run->streamon = true;

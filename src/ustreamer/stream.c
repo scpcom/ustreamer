@@ -175,14 +175,10 @@ void us_stream_loop(us_stream_s *stream) {
 			stream->h264_boost);
 
 #else
-		if (cap->run->hw_fps) {
-			cap->desired_fps = cap->run->hw_fps;
-		}
-		us_ax_encoder_s *ax_enc = us_ax_encoder_init("AX_MULTI", cap->width, cap->height, cap->desired_fps, cap->jpeg_quality, stream->h264_bitrate, stream->h264_gop);
+		us_ax_encoder_s *ax_enc = us_ax_encoder_init("AX_MULTI", cap->width, cap->height, stream->desired_fps, cap->jpeg_quality, stream->h264_bitrate, stream->h264_gop);
 		if (ax_enc) {
 			cap->run->width = ax_enc->mode.width;
 			cap->run->height = ax_enc->mode.height;
-			cap->run->hw_fps = ax_enc->desired_fps;
 			cap->run->jpeg_quality = ax_enc->quality;
 			run->ax_enc = ax_enc;
 			if (ax_enc->venc_h264_run_) {
@@ -268,7 +264,7 @@ void us_stream_loop(us_stream_s *stream) {
 			QUEUE_HW(h264_ctx);
 #else
 #			define QUEUE_CTX(x_ctx) if (x_ctx != NULL) { \
-					us_queue_put(x_ctx->queue, hw, 0); \
+					us_queue_put(x_ctx->q, hw, 0); \
 				}
 
 			QUEUE_CTX(jpeg_ctx);
@@ -825,7 +821,7 @@ h264_blank:
 
 done:
 	if (slowdown) {
-		usleep(1000 * 1000 / stream->cap->run->hw_fps);
+		usleep(1000 * 1000 / stream->desired_fps);
 	}
 	_stream_update_captured_fpsi(stream, run->blank->raw, false);
 }
@@ -878,7 +874,7 @@ static void _stream_expose_jpeg(us_stream_s *stream, const us_frame_s *frame) {
 axv:
 	int res = -1;
 	us_ax_encoder_s *ax_enc = run->ax_enc;
-	us_ax_encoder_check(ax_enc, cap->run->width, cap->run->height, cap->run->hw_fps);
+	us_ax_encoder_check(ax_enc, cap->run->width, cap->run->height, stream->desired_fps);
 	res = us_ax_get_mjpeg_frame(ax_enc, dest);
 
 	if  (res < 0) {
@@ -967,7 +963,7 @@ axv:
 	if (src_used < 1) run->h264_tmp_src->used = 1;
 	us_frame_encoding_begin(run->h264_tmp_src, run->h264_dest, V4L2_PIX_FMT_H264);
 	run->h264_tmp_src->used = src_used;
-	us_ax_encoder_check(ax_enc, cap->run->width, cap->run->height, cap->run->hw_fps);
+	us_ax_encoder_check(ax_enc, cap->run->width, cap->run->height, stream->desired_fps);
 	res = us_ax_get_h264_frame(ax_enc, run->h264_dest, false);
 
 	if  (res < 0) {
@@ -988,9 +984,11 @@ axv:
 	run->h264_dest->key = (res == 4);
 	run->h264_dest->gop = stream->h264_gop;
 	us_frame_encoding_end(run->h264_dest);
-	run->h264_tmp_src->grab_ts = run->h264_dest->encode_end_ts;
+	run->h264_tmp_src->grab_end_ts = run->h264_dest->encode_end_ts;
 
-	meta.online = !us_memsink_server_put(stream->h264_sink, run->h264_dest, &run->h264_key_requested);
+	us_memsink_wants_s wants = {0};
+	meta.online = !us_memsink_server_put(stream->h264_sink, run->h264_dest, &wants);
+	run->h264_key_requested = wants.key;
 #endif
 done:
 	us_fpsi_update(run->http->h264_fpsi, meta.online, &meta);
