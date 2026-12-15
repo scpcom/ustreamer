@@ -95,11 +95,13 @@ static int _capture_wait_buffer(us_capture_s *cap);
 static int _v4l2_consume_event(int fd);
 #endif
 static void _v4l2_buffer_copy(const struct v4l2_buffer *src, struct v4l2_buffer *dest);
+#ifndef MK_WITH_AX
 static bool _capture_is_buffer_valid(const us_capture_s *cap, const struct v4l2_buffer *buf, const u8 *data);
+#endif
 static int _capture_open_check_cap(us_capture_s *cap);
+#ifndef MK_WITH_AX
 static int _capture_open_media_pads(const us_capture_s *cap);
 static int _capture_open_media_format(const us_capture_s *cap, const us_media_pad_s *pad);
-#ifndef MK_WITH_AX
 static int _capture_open_dv_timings(us_capture_s *cap, bool apply);
 #endif
 static int _capture_open_format(us_capture_s *cap, bool first);
@@ -120,7 +122,9 @@ static const char *_format_to_string_supported(uint format);
 static const char *_standard_to_string(v4l2_std_id standard);
 #endif
 static const char *_io_method_to_string_supported(enum v4l2_memory io_method);
+#ifndef MK_WITH_AX
 static uint _format_to_media(uint format);
+#endif
 
 
 #define _LOG_ERROR(x_msg, ...)	US_LOG_ERROR("CAP: " x_msg, ##__VA_ARGS__)
@@ -690,6 +694,7 @@ static void _v4l2_buffer_copy(const struct v4l2_buffer *src, struct v4l2_buffer 
 	}
 }
 
+#ifndef MK_WITH_AX
 bool _capture_is_buffer_valid(const us_capture_s *cap, const struct v4l2_buffer *buf, const u8 *data) {
 	// Workaround for broken, corrupted frames:
 	// Under low light conditions corrupted frames may get captured.
@@ -740,6 +745,7 @@ bool _capture_is_buffer_valid(const us_capture_s *cap, const struct v4l2_buffer 
 
 	return true;
 }
+#endif
 
 static int _capture_open_check_cap(us_capture_s *cap) {
 	us_capture_runtime_s *const run = cap->run;
@@ -796,6 +802,7 @@ static int _capture_open_check_cap(us_capture_s *cap) {
 	return 0;
 }
 
+#ifndef MK_WITH_AX
 static int _open_subdev_for_entity(
 	struct media_v2_topology *topology,
 	int entity_id
@@ -982,7 +989,6 @@ ok:
 	return (source_subdev_fd >= 0 ? 0 : -1);
 }
 
-#ifndef MK_WITH_AX
 static int _capture_open_dv_timings(us_capture_s *cap, bool apply) {
 	// Just probe only if @apply is false
 
@@ -1064,7 +1070,6 @@ subscribe:
 probe_only:
 	return 0;
 }
-#endif
 
 static int _capture_open_media_format(const us_capture_s *cap, const us_media_pad_s *pad) {
 	const us_capture_runtime_s *const run = cap->run;
@@ -1106,6 +1111,7 @@ static int _capture_open_media_format(const us_capture_s *cap, const us_media_pa
 
 	return 0;
 }
+#endif
 
 static int _capture_open_format(us_capture_s *cap, bool first) {
 	us_capture_runtime_s *const run = cap->run;
@@ -1250,10 +1256,10 @@ static void _capture_open_hw_fps(us_capture_s *cap) { // cppcheck-suppress const
 		return;
 	}
 
-#endif
 	_LOG_INFO("Using HW FPS: %u/%u", TPF(numerator), TPF(denominator));
 
 #	undef TPF
+#endif
 }
 
 static void _capture_open_jpeg_quality(us_capture_s *cap) {
@@ -1520,6 +1526,7 @@ static const char *_io_method_to_string_supported(enum v4l2_memory io_method) {
 	return "unsupported";
 }
 
+#ifndef MK_WITH_AX
 static uint _format_to_media(uint format) {
 	US_ARRAY_ITERATE(_FORMATS, 0, item, {
 		if (item->format == format) {
@@ -1528,3 +1535,4 @@ static uint _format_to_media(uint format) {
 	});
 	return 0;
 }
+#endif

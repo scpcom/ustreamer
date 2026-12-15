@@ -141,7 +141,7 @@ static int _query_control(
 		}
 		return -1;
 	}
-endif
+#endif
 	return 0;
 }
 
