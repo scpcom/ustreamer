@@ -37,17 +37,19 @@ static void *_worker_thread(void *v_worker);
 
 
 us_workers_pool_s *us_workers_pool_init(
-	const char *name, const char *wr_prefix, uint n_workers, ldf desired_interval,
-	us_workers_pool_job_init_f job_init, void *job_init_arg,
+	const char *name,
+	const char *wr_prefix,
+	uint n_workers,
+	us_workers_pool_job_init_f job_init,
+	void *job_init_arg,
 	us_workers_pool_job_destroy_f job_destroy,
-	us_workers_pool_run_job_f run_job) {
-
+	us_workers_pool_run_job_f run_job
+) {
 	US_LOG_INFO("Creating pool %s with %u workers ...", name, n_workers);
 
 	us_workers_pool_s *pool;
 	US_CALLOC(pool, 1);
 	pool->name = name;
-	pool->desired_interval = desired_interval;
 	pool->job_destroy = job_destroy;
 	pool->run_job = run_job;
 
@@ -58,12 +60,12 @@ us_workers_pool_s *us_workers_pool_init(
 	US_MUTEX_INIT(pool->free_workers_mutex);
 	US_COND_INIT(pool->free_workers_cond);
 
-	for (uint index = 0; index < pool->n_workers; ++index) {
+	for (uint i = 0; i < pool->n_workers; ++i) {
 		us_worker_s *wr;
 		US_CALLOC(wr, 1);
 
-		wr->number = index;
-		US_ASPRINTF(wr->name, "%s-%u", wr_prefix, index);
+		wr->number = i;
+		US_ASPRINTF(wr->name, "%s-%u", wr_prefix, i);
 
 		US_MUTEX_INIT(wr->has_job_mutex);
 		atomic_init(&wr->has_job, false);
@@ -113,11 +115,14 @@ us_worker_s *us_workers_pool_wait(us_workers_pool_s *pool) {
 
 	us_worker_s *found = NULL;
 	US_LIST_ITERATE(pool->workers, wr, { // cppcheck-suppress constStatement
-		if (!atomic_load(&wr->has_job) && (found == NULL || found->job_start_ts <= wr->job_start_ts)) {
+		if (
+			!atomic_load(&wr->has_job)
+			&& (found == NULL || found->job_start_ts <= wr->job_start_ts)
+		) {
 			found = wr;
 		}
 	});
-	assert(found != NULL);
+	US_A(found != NULL);
 	US_LIST_REMOVE(pool->workers, found);
 	US_LIST_APPEND(pool->workers, found); // Перемещаем в конец списка
 
@@ -147,14 +152,8 @@ ldf us_workers_pool_get_fluency_delay(us_workers_pool_s *pool, const us_worker_s
 
 	pool->approx_job_time = approx_job_time;
 
-	const ldf min_delay = pool->approx_job_time / pool->n_workers; // Среднее время работы размазывается на N воркеров
-
-	if (pool->desired_interval > 0 && min_delay > 0 && pool->desired_interval > min_delay) {
-		// Искусственное время задержки на основе желаемого FPS, если включен --desired-fps
-		// и аппаратный fps не попадает точно в желаемое значение
-		return pool->desired_interval;
-	}
-	return min_delay;
+	// Среднее время работы размазывается на N воркеров
+	return (pool->approx_job_time / pool->n_workers);
 }
 
 static void *_worker_thread(void *v_worker) {

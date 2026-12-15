@@ -26,6 +26,8 @@
 
 #include <pthread.h>
 
+#include <event2/event.h> // jpeg_refresher
+
 #include "../libs/types.h"
 #include "../libs/queue.h"
 #include "../libs/ring.h"
@@ -59,10 +61,11 @@ typedef struct {
 	atomic_bool		h264_online;
 	us_fpsi_s		*h264_fpsi;
 
+	struct event	*jpeg_refresher;
 	us_ring_s		*jpeg_ring;
 	atomic_bool		has_clients;
 	atomic_uint		snapshot_requested;
-	atomic_ullong	last_request_ts; // Seconds
+	atomic_ullong	last_req_ts; // Seconds
 	us_fpsi_s		*captured_fpsi;
 } us_stream_http_s;
 
@@ -91,11 +94,15 @@ typedef struct {
 	us_capture_s	*cap;
 	us_encoder_s	*enc;
 
+	uint			desired_fps;
 	bool			notify_parent;
 	bool			slowdown;
 	uint			error_delay;
 	bool			exit_on_device_error;
 	uint			exit_on_no_clients;
+
+	char			*governor_idle;
+	char			*governor_active;
 
 	us_memsink_s	*jpeg_sink;
 	us_memsink_s	*raw_sink;
@@ -104,6 +111,7 @@ typedef struct {
 	uint			h264_bitrate;
 	uint			h264_gop;
 	char			*h264_m2m_path;
+	bool			h264_boost;
 
 #	ifdef WITH_LIBX264
 	char			*h264_preset;
