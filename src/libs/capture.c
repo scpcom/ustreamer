@@ -53,6 +53,9 @@
 #include "chip.h"
 
 
+#define UNUSED(x) ((void)(x))
+
+
 static const struct {
 	const char *name;
 	const v4l2_std_id standard;
@@ -337,11 +340,15 @@ int us_capture_open(us_capture_s *cap) {
 	_LOG_INFO("Capturing started");
 	return 0;
 
+#ifndef MK_WITH_AX
 error_no_device:
+#endif
 	us_capture_close(cap);
 	return US_ERROR_NO_DEVICE;
 
+#ifndef MK_WITH_AX
 error_no_cable:
+#endif
 	us_capture_close(cap);
 	return US_ERROR_NO_CABLE;
 
@@ -350,12 +357,16 @@ error_no_signal:
 	us_capture_close(cap);
 	return US_ERROR_NO_SIGNAL;
 
+#ifndef MK_WITH_AX
 error_no_sync:
+#endif
 	US_ONCE_FOR(run->open_error_once, __LINE__, { _LOG_ERROR("No sync on signal"); });
 	us_capture_close(cap);
 	return US_ERROR_NO_SYNC;
 
+#ifndef MK_WITH_AX
 error_no_lanes:
+#endif
 	US_ONCE_FOR(run->open_error_once, __LINE__, { _LOG_ERROR("Not enough lanes, the hardware can't handle this signal"); });
 	us_capture_close(cap);
 	return US_ERROR_NO_LANES;
@@ -586,7 +597,9 @@ int us_capture_hwbuf_release(const us_capture_s *cap, us_capture_hwbuf_s *hw) {
 	US_A(atomic_load(&hw->refs) == 0);
 	const uint i = hw->buf.index;
 	_LOG_DEBUG("Releasing HW buffer=%u ...", i);
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	UNUSED(cap);
+#else
 	if (us_xioctl(cap->run->fd, VIDIOC_QBUF, &hw->buf) < 0) {
 		_LOG_PERROR("Can't release HW buffer=%u", i);
 		return -1;
@@ -606,7 +619,9 @@ void us_capture_hwbuf_decref(us_capture_hwbuf_s *hw) {
 }
 
 int _capture_wait_buffer(us_capture_s *cap) {
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	UNUSED(cap);
+#else
 	us_capture_runtime_s *const run = cap->run;
 
 #	define INIT_FD_SET(x_set) \
@@ -1211,9 +1226,11 @@ static int _capture_open_format(us_capture_s *cap, bool first) {
 }
 
 static void _capture_open_hw_fps(us_capture_s *cap) { // cppcheck-suppress constParameterPointer
+#ifdef MK_WITH_AX
+	UNUSED(cap);
+#else
 	const us_capture_runtime_s *const run = cap->run;
 
-#ifndef MK_WITH_AX
 	struct v4l2_streamparm setfps = {.type = run->capture_type};
 	_LOG_DEBUG("Querying HW FPS ...");
 	if (us_xioctl(run->fd, VIDIOC_G_PARM, &setfps) < 0) {
@@ -1414,7 +1431,9 @@ static int _capture_open_io_method_userptr(us_capture_s *cap) {
 }
 
 static int _capture_open_queue_buffers(us_capture_s *cap) {
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	UNUSED(cap);
+#else
 	us_capture_runtime_s *const run = cap->run;
 
 	for (uint i = 0; i < run->n_bufs; ++i) {
