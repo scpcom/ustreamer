@@ -137,6 +137,10 @@ enum _US_OPT_VALUES {
 	_O_H264_BOOST,
 #	undef ADD_SINK
 
+#	ifdef MK_WITH_AX
+	_O_KVM_SOCKET_DIR,
+#	endif
+
 #	ifdef WITH_V4P
 	_O_V4P,
 #	endif
@@ -250,6 +254,11 @@ static const struct option _LONG_OPTS[] = {
 	{"h264-preset",			required_argument,	NULL,	_O_H264_PRESET},
 #	endif
 	{"h264-boost",				no_argument,		NULL,	_O_H264_BOOST},
+
+#	ifdef MK_WITH_AX
+	{"kvm-socket-dir",					required_argument,	NULL,	_O_KVM_SOCKET_DIR},
+#	endif
+
 	// Compatibility
 	{"sink",					required_argument,	NULL,	_O_JPEG_SINK},
 	{"sink-mode",				required_argument,	NULL,	_O_JPEG_SINK_MODE},
@@ -467,6 +476,9 @@ int us_options_parse(
 #	ifdef WITH_LIBX264
 			case _O_H264_PRESET:			OPT_SET(stream->h264_preset, optarg);
 #	endif
+#	ifdef MK_WITH_AX
+			case _O_KVM_SOCKET_DIR:		OPT_SET(cap->kvm_socket_dir, optarg);
+#	endif
 			case _O_IMAGE_DEFAULT:
 				OPT_CTL_DEFAULT_NOBREAK(brightness);
 				OPT_CTL_DEFAULT_NOBREAK(contrast);
@@ -652,6 +664,12 @@ static int _check_instance_id(const char *str) {
 }
 
 static void _features(void) {
+#	ifdef MK_WITH_AX
+	puts("+ WITH_KVM_IPC");
+#	else
+	puts("- WITH_KVM_IPC");
+#	endif
+
 #	ifdef MK_WITH_PYTHON
 	puts("+ WITH_PYTHON");
 #	else
@@ -786,6 +804,9 @@ static void _help(
 	SAY("                                           (currently necessary for RPi5). Default: unset.\n");
 	SAY("    --media-entity-name <name>  ────────── Name of the V4L2 entity to grab video from,");
 	SAY("                                           will be routed to --device. Default: none.\n");
+#	ifdef MK_WITH_AX
+	SAY("    --kvm-socket-dir <path>  ───────────── KVM socket directory. Default: /run/kvm.\n");
+#	endif
 	SAY("Image control options:");
 	SAY("══════════════════════");
 	SAY("    --image-default  ────────────────────── Reset all image settings below to default. Default: no change.\n");

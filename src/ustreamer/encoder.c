@@ -57,6 +57,7 @@ static const struct {
 	{"LIBX264-VIDEO",		US_ENCODER_TYPE_LIBX264_VIDEO},
 #endif
 	{"AX-VIDEO",		US_ENCODER_TYPE_HW},
+	{"KVM-IPC",		US_ENCODER_TYPE_HW},
 };
 
 

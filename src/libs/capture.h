@@ -103,6 +103,9 @@ typedef struct {
 	uint				timeout;
 	us_controls_s 		*ctl;
 	us_capture_runtime_s *run;
+#	ifdef MK_WITH_AX
+	char				*kvm_socket_dir;
+#	endif
 } us_capture_s;
 
 
