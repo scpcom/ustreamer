@@ -164,15 +164,7 @@ us_capture_s *us_capture_init(void) {
 	cap->run = run;
 
 #ifdef MK_WITH_AX
-	us_ax_capture_s *ax_cap = us_ax_capture_init(cap->width, cap->height, 60);
-	if (!ax_cap) {
-		return cap;
-	}
-	run->ax_cap = ax_cap;
-	run->width = ax_cap->mode.width;
-	run->height = ax_cap->mode.height;
-	cap->width = ax_cap->mode.width;
-	cap->height = ax_cap->mode.height;
+	run->ax_cap = NULL;
 	cap->io_method = V4L2_MEMORY_USERPTR;
 #endif
 
@@ -221,7 +213,22 @@ int us_capture_parse_io_method(const char *str) {
 int us_capture_open(us_capture_s *cap) {
 	us_capture_runtime_s *const run = cap->run;
 
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	us_ax_capture_s *ax_cap = run->ax_cap;
+	if (!ax_cap) {
+		ax_cap = us_ax_capture_init(cap->width, cap->height, 60);
+	}
+	if (!ax_cap) {
+		goto error_no_device;
+	}
+	if (!run->ax_cap) {
+		run->ax_cap = ax_cap;
+		run->width = ax_cap->mode.width;
+		run->height = ax_cap->mode.height;
+		cap->width = ax_cap->mode.width;
+		cap->height = ax_cap->mode.height;
+	}
+#else
 	if (access(cap->path, R_OK | W_OK) < 0) {
 		US_ONCE_FOR(run->open_error_once, -errno, {
 			US_LOG_PERROR("No access to capture device");
@@ -337,9 +344,7 @@ int us_capture_open(us_capture_s *cap) {
 	_LOG_INFO("Capturing started");
 	return 0;
 
-#ifndef MK_WITH_AX
 error_no_device:
-#endif
 	us_capture_close(cap);
 	return US_ERROR_NO_DEVICE;
 
@@ -424,7 +429,9 @@ void us_capture_close(us_capture_s *cap) {
 	US_CLOSE_FD(run->fd);
 	run->dv_timings_fd = -1; // It's just a copy of the media or device descriptor
 #else
-	us_ax_capture_close(run->ax_cap);
+	if (run->ax_cap) {
+		us_ax_capture_close(run->ax_cap);
+	}
 #endif
 
 	if (say) {
