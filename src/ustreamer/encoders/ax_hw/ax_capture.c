@@ -13,6 +13,7 @@
 
 #include "../../../libs/frame.h"
 #include "../../../libs/logging.h"
+#include "../../../libs/tools.h"
 
 #include "ax_global_type.h"
 #include "ax_venc_comm.h"
@@ -31,6 +32,8 @@ static bool AX_CAP_VIN_Init(us_ax_capture_s *ax_cap, uint32_t max_width, uint32_
   bool bRet;
   AX_S32 s32Ret;
   AX_POOL_FLOORPLAN_T tPoolFloorPlan;
+
+  UNUSED(ax_cap);
 
   s32Ret = AX_POOL_Exit();
   if (s32Ret == 0) {
@@ -127,6 +130,8 @@ static bool AX_CAP_VIN_Deinit(us_ax_capture_s *ax_cap)
   bool bRet;
   AX_S32 s32Ret;
 
+  UNUSED(ax_cap);
+
   s32Ret = AX_VIN_Deinit();
   if (s32Ret == 0) {
     s32Ret = AX_POOL_Exit();
@@ -205,6 +210,8 @@ static bool AX_CAP_HDMI_Enable(us_ax_capture_s *ax_cap)
     0x02300078, 0x00030083,
     0x02300084, 0x00040003,
   };
+
+  UNUSED(ax_cap);
 
   __fd = open("/dev/mem",0x101002);
   if (__fd < 0) {
