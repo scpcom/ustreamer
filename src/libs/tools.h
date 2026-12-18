@@ -51,6 +51,8 @@
 
 #define INLINE inline __attribute__((always_inline))
 
+#define UNUSED(x) ((void)(x))
+
 #define US_A(x_arg)		{ const bool m_ar = (x_arg); assert(m_ar && #x_arg); }
 #define US_RAISE(x_msg)	assert(0 && x_msg)
 

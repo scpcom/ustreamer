@@ -53,9 +53,6 @@
 #include "chip.h"
 
 
-#define UNUSED(x) ((void)(x))
-
-
 static const struct {
 	const char *name;
 	const v4l2_std_id standard;

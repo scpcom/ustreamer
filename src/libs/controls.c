@@ -130,7 +130,13 @@ static int _query_control(
 	uint cid,
 	bool quiet
 ) {
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	UNUSED(fd);
+	UNUSED(query);
+	UNUSED(name);
+	UNUSED(cid);
+	UNUSED(quiet);
+#else
 	// cppcheck-suppress redundantPointerOp
 	US_MEMSET_ZERO(*query);
 	query->id = cid;
@@ -161,7 +167,10 @@ static void _set_control(
 		return;
 	}
 
-#ifndef MK_WITH_AX
+#ifdef MK_WITH_AX
+	UNUSED(fd);
+	UNUSED(cid);
+#else
 	struct v4l2_control ctl = {
 		.id = cid,
 		.value = value,
