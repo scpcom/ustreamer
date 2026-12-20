@@ -782,15 +782,17 @@ int us_ax_set_rate_control(us_ax_encoder_s *ax_enc, VENC_CHN chn, AX_VENC_RC_MOD
 
 int us_ax_encoder_check(us_ax_encoder_s *ax_enc, uint32_t width, uint32_t height, uint32_t fps)
 {
+	uint32_t new_fps = fps ? fps : ax_enc->mode.fps;
+
 	if (ax_enc->mode.width == width &&
 	    ax_enc->mode.height == height &&
-	    ax_enc->mode.fps == fps) {
+	    ax_enc->mode.fps == new_fps) {
 		return 0;
 	}
 
 	ax_enc->mode.width  = width;
 	ax_enc->mode.height = height;
-	ax_enc->mode.fps    = fps;
+	ax_enc->mode.fps    = new_fps ? new_fps : 60;
 
 	AXV_LOGI("Using %dx%d %d fps", ax_enc->mode.width, ax_enc->mode.height, ax_enc->mode.fps);
 
