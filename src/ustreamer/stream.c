@@ -969,6 +969,10 @@ axv:
 	if  (res < 0) {
 #ifdef WITH_LIBX264
 		us_ax_stream_update_blank(stream);
+		if (!run->h264_tmp_src)
+			goto done;
+		if (!run->h264_tmp_src->used)
+			goto done;
 		us_frame_set_data(run->h264_dest, run->h264_tmp_src->data, run->h264_tmp_src->used);
 		res = 4;
 #else
