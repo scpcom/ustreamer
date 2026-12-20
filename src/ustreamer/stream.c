@@ -820,7 +820,7 @@ h264_blank:
 #endif
 
 done:
-	if (slowdown) {
+	if (slowdown && stream->desired_fps > 0) {
 		usleep(1000 * 1000 / stream->desired_fps);
 	}
 	_stream_update_captured_fpsi(stream, run->blank->raw, false);
